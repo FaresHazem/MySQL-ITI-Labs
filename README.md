@@ -17,27 +17,6 @@ Comprehensive MySQL laboratory exercises covering DDL, DML, queries, views, stor
 mysql -u root -p
 ```
 
-## 📋 Topics Covered
-
-- ✅ Database design & normalization
-- ✅ Data types & constraints
-- ✅ Complex queries (subqueries, JOINs)
-- ✅ Views & data abstraction
-- ✅ Stored procedures & functions
-- ✅ Triggers & automation
-- ✅ Events & scheduling
-- ✅ User management & permissions
-- ✅ Index optimization
-- ✅ Audit trails & change tracking
-
-## 📁 Structure
-
-```
-Lab 1/ → Database fundamentals & queries (19 SQL files)
-Lab 2/ → Advanced features & optimization (15 SQL files)
-Lab 3/ → Stored procedures & triggers (7 SQL files)
-```
-
 ## ✨ Requirements
 
 - MySQL Server 5.7+
@@ -48,6 +27,6 @@ Lab 3/ → Stored procedures & triggers (7 SQL files)
 
 **Fares Hazem**
 
-## Course
+## 🎓 Course
 
 MySQL - ITI
