@@ -1,0 +1,259 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{caption}
+
+% Define SQL colors for code blocks
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstset{
+    language=SQL,
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\small,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+
+\title{MySQL Lab 1}
+\author{Fares Hazem}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section*{Part I: Database Schema and Administration}
+
+\subsection*{1-2. Create Database and Tables}
+\begin{lstlisting}
+CREATE DATABASE grades;
+USE grades;
+
+CREATE TABLE students (
+    student_id INT PRIMARY KEY,
+    student_name VARCHAR(100) NOT NULL,
+    email VARCHAR(50),
+    tel VARCHAR(20)
+);
+
+CREATE TABLE courses (
+    course_id INT PRIMARY KEY,
+    course_name VARCHAR(100) NOT NULL,
+    credit_hour INT
+);
+
+CREATE TABLE students_courses (
+    course_id INT,
+    student_id INT,
+    grade INT,
+    reg_date DATE,
+    PRIMARY KEY (course_id, student_id),
+    FOREIGN KEY (student_id) REFERENCES students(student_id),
+    FOREIGN KEY (course_id) REFERENCES courses(course_id)
+);
+\end{lstlisting}
+\pagebreak
+\subsection*{3-5. Modifications and System Information}
+\begin{lstlisting}
+-- 3. Modify student_name length
+ALTER TABLE students MODIFY student_name VARCHAR(150);
+
+-- 4. Force unique email
+ALTER TABLE students ADD CONSTRAINT UNIQUE (email);
+
+-- 5. System Prompt Info
+SELECT NOW() AS 'Current Time/Date', CURRENT_USER(), VERSION();
+\end{lstlisting}
+
+\subsection*{6-8. Altering Schema Structure}
+\begin{lstlisting}
+-- 6. Add gender
+ALTER TABLE students ADD gender ENUM('male', 'female');
+
+-- 7. Add birth_date
+ALTER TABLE students ADD birth_date DATE;
+
+-- 8. Replace student_name with first_name and last_name
+ALTER TABLE students DROP COLUMN student_name;
+ALTER TABLE students ADD first_name VARCHAR(45) NOT NULL AFTER student_id;
+ALTER TABLE students ADD last_name VARCHAR(45) NOT NULL AFTER first_name;
+\end{lstlisting}
+
+\subsection*{9-10. Data Entry and Sub-tables}
+\begin{lstlisting}
+-- 9. Insert friend's data
+INSERT INTO students (student_id, first_name, last_name, gender) 
+VALUES (10, 'John', 'Doe', 'male');
+
+-- 10. Create male_students table
+CREATE TABLE male_students AS 
+SELECT * FROM students WHERE gender = 'male';
+\end{lstlisting}
+
+\newpage
+
+\section*{Part II: Queries on CMS\_Alex Database}
+The following queries are executed after running the provided lab script.
+
+\subsection*{Q1: Display all students' information}
+\begin{lstlisting}
+SELECT * FROM students;
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{ccccccc}
+\toprule
+id & first\_name & last\_name & tel & email & gender & birth\_date \\
+\midrule
+1 & Ahmed & Aly & NULL & NULL & male & 1991-10-01 \\
+2 & Ahmed & Ibrahim & NULL & NULL & male & 1991-09-01 \\
+3 & Ahmed & Ossama & NULL & NULL & male & 1992-10-01 \\
+4 & Hoda & Khaled & NULL & NULL & female & 1991-09-01 \\
+5 & Mona & Khalil & NULL & NULL & female & 1992-10-01 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Q2: Display male students only}
+\begin{lstlisting}
+SELECT * FROM students WHERE gender = 'male';
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+first\_name & last\_name & gender \\
+\midrule
+Ahmed & Aly & male \\
+Ahmed & Ibrahim & male \\
+Ahmed & Ossama & male \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Q3: Display the number of female students}
+\begin{lstlisting}
+SELECT COUNT(*) AS female_count FROM students WHERE gender = 'female';
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{|c|}
+\hline
+female\_count \\ \hline
+2 \\ \hline
+\end{tabular}
+\end{center}
+
+\subsection*{Q4: Students born before 1992-10-01}
+\begin{lstlisting}
+SELECT * FROM students WHERE birth_date < '1992-10-01';
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+first\_name & last\_name & birth\_date \\
+\midrule
+Ahmed & Aly & 1991-10-01 \\
+Ahmed & Ibrahim & 1991-09-01 \\
+Hoda & Khaled & 1991-09-01 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Q5: Male students born before 1991-10-01}
+\begin{lstlisting}
+SELECT * FROM students WHERE gender = 'male' AND birth_date < '1991-10-01';
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+first\_name & last\_name & birth\_date \\
+\midrule
+Ahmed & Ibrahim & 1991-09-01 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Q6: Display course\_id and grades sorted by grades}
+\begin{lstlisting}
+SELECT course_id, grade FROM students_courses ORDER BY grade;
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{cc}
+\toprule
+course\_id & grade \\
+\midrule
+4 & 70 \\
+1 & 80 \\
+3 & 80 \\
+2 & 90 \\
+2 & 99 \\
+3 & 100 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Q7: Display students' names that begin with A}
+\begin{lstlisting}
+SELECT first_name, last_name FROM students WHERE first_name LIKE 'A%';
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{cc}
+\toprule
+first\_name & last\_name \\
+\midrule
+Ahmed & Aly \\
+Ahmed & Ibrahim \\
+Ahmed & Ossama \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Q8: Display the gender, number of males and females}
+\begin{lstlisting}
+SELECT gender, COUNT(*) AS count FROM students GROUP BY gender;
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{cc}
+\toprule
+gender & count \\
+\midrule
+male & 3 \\
+female & 2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Q9: Repeated first names and counts if higher than 2}
+\begin{lstlisting}
+SELECT first_name, COUNT(*) AS name_count 
+FROM students 
+GROUP BY first_name 
+HAVING COUNT(*) > 2;
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{cc}
+\toprule
+first\_name & name\_count \\
+\midrule
+Ahmed & 3 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}

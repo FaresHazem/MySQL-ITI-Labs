@@ -1,0 +1,244 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{caption}
+
+% Define SQL colors for code blocks
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstset{
+    language=SQL,
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\small,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+
+\lstdefinelanguage{Bash}
+{
+  morekeywords={mysql,echo,CREATE,ALTER,GRANT,SHOW},
+  sensitive=true,
+  morecomment=[l]{\#},
+  morestring=[b]",
+}
+
+\title{MySQL Lab 2}
+\author{Fares Hazem}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\subsection*{Q1: Update registration dates}
+\begin{lstlisting}
+UPDATE students_courses
+SET reg_date = CURDATE();
+
+SELECT * FROM lab1.students_courses;
+\end{lstlisting}
+
+\subsection*{Q2: Format registration dates}
+\begin{lstlisting}
+SELECT DATE_FORMAT(reg_date, '%W %d, %M, %Y') AS formatted_date
+FROM students_courses;
+\end{lstlisting}
+
+\subsection*{Q3: Create grade scale and join with students}
+\begin{lstlisting}
+CREATE TABLE grade_scale (
+  id INT NOT NULL AUTO_INCREMENT,
+  grade_letter VARCHAR(20) NOT NULL,
+  min_grade INT NOT NULL,
+  max_grade INT NOT NULL,
+  PRIMARY KEY (id)
+);
+
+INSERT INTO grade_scale (grade_letter, min_grade, max_grade) VALUES 
+('Excellent', 86, 100),   
+('Very Good', 75, 85),   
+('Good', 65, 74),         
+('Pass', 55, 64),         
+('Failed', 0, 54);        
+
+SELECT 
+    CONCAT(s.first_name, ' ', s.last_name) AS full_name,
+    sc.grade,
+    gs.grade_letter AS grade_status
+FROM 
+    students s 
+JOIN 
+    students_courses sc ON s.student_id = sc.student_id
+JOIN 
+    grade_scale gs ON sc.grade BETWEEN gs.min_grade AND gs.max_grade;
+\end{lstlisting}
+
+\subsection*{Q4: Display last names in uppercase with grades}
+\begin{lstlisting}
+SELECT 
+    UPPER(s.last_name) AS last_name_cap,
+    IFNULL(sc.grade, 'absent') AS grade
+FROM 
+    students s
+LEFT JOIN 
+    students_courses sc ON s.student_id = sc.student_id;
+\end{lstlisting}
+
+\subsection*{Q5: Display student names with course names and grades}
+\begin{lstlisting}
+SELECT 
+    CONCAT(s.first_name, ' ', s.last_name) AS student_name,
+    c.course_name,
+    sc.grade
+FROM 
+    students s
+JOIN 
+    students_courses sc ON s.student_id = sc.student_id
+JOIN 
+    courses c ON sc.course_id = c.course_id;
+\end{lstlisting}
+
+\subsection*{Q6: Display course statistics}
+\begin{lstlisting}
+SELECT 
+    c.course_name,
+    MIN(sc.grade) AS min_grade,
+    MAX(sc.grade) AS max_grade,
+    AVG(sc.grade) AS avg_grade,
+    COUNT(sc.student_id) AS student_count
+FROM 
+    courses c
+JOIN 
+    students_courses sc ON c.course_id = sc.course_id
+GROUP BY 
+    c.course_id;
+\end{lstlisting}
+
+\subsection*{Q7: Display students older than the first student}
+\begin{lstlisting}
+SELECT 
+    concat(first_name,' ', last_name) as Full_Name
+FROM 
+    students
+WHERE 
+    birth_date < (SELECT birth_date FROM students WHERE student_id = 1);
+\end{lstlisting}
+
+\subsection*{Q8: Display courses with same credit hours as MySQL}
+\begin{lstlisting}
+SELECT 
+    *
+FROM 
+    courses
+WHERE 
+    credit_hour = (SELECT credit_hour FROM courses WHERE course_name = 'MySQL') and not course_name = 'MySQL';
+\end{lstlisting}
+
+\subsection*{Q10: Create view for female students}
+\begin{lstlisting}
+CREATE VIEW female_students_vu AS
+SELECT * FROM students WHERE gender = 'female';
+
+SELECT * FROM lab1.female_students_vu;
+\end{lstlisting}
+
+\subsection*{Q11: Attempt to insert male student through female view}
+\begin{lstlisting}
+INSERT INTO female_students_vu (first_name, last_name, gender, birth_date) 
+VALUES ('John', 'Doe', 'male', '1995-01-01');
+
+SELECT * FROM lab1.female_students_vu;
+\end{lstlisting}
+
+\subsection*{Q12: Display female students and all students}
+\begin{lstlisting}
+SELECT * FROM female_students_vu;
+SELECT * FROM students;
+\end{lstlisting}
+
+\subsection*{Q13: Create view with check option}
+This view will prevent inserting records that don't match the WHERE condition (gender = 'female').
+\begin{lstlisting}
+CREATE OR REPLACE VIEW female_students_vu AS
+SELECT * FROM students WHERE gender = 'female'
+WITH CHECK OPTION;
+
+INSERT INTO female_students_vu (first_name, last_name, gender, birth_date) 
+VALUES ('John', 'Doe', 'male', '1995-01-01');
+
+SELECT * FROM female_students_vu;
+\end{lstlisting}
+
+\subsection*{Q14: Check if view is updatable}
+\begin{lstlisting}
+SELECT 
+    TABLE_NAME, 
+    TABLE_SCHEMA, 
+    IS_UPDATABLE 
+FROM 
+    INFORMATION_SCHEMA.VIEWS 
+WHERE 
+    TABLE_NAME = 'female_students_vu';
+\end{lstlisting}
+
+\subsection*{Q15: Display table information}
+\begin{lstlisting}
+SELECT 
+    CREATE_TIME, 
+    TABLE_ROWS, 
+    AUTO_INCREMENT, 
+    TABLE_COMMENT 
+FROM 
+    INFORMATION_SCHEMA.TABLES 
+WHERE 
+    TABLE_NAME = 'students';
+\end{lstlisting}
+
+\subsection*{Q16: Create index on course\_id}
+\begin{lstlisting}
+ALTER TABLE students_courses
+ADD INDEX idx_course_id (course_id);
+\end{lstlisting}
+
+\subsection*{Q17: Create user and grant permissions}
+\begin{lstlisting}
+CREATE USER 'fares'@'localhost' IDENTIFIED BY '123';
+GRANT SELECT ON cms_alex.courses TO 'fares'@'localhost';
+\end{lstlisting}
+
+\subsection*{Q18: Test restricted permissions (INSERT denied)}
+This command will fail with an error message indicating that the 'fares' user does not have INSERT privileges on the courses table.
+\begin{lstlisting}[language=Bash]
+mysql -u fares -p
+INSERT INTO courses (course_name, credit_hour) VALUES ('n_course', 3);
+\end{lstlisting}
+
+\subsection*{Q19: Change user password}
+\begin{lstlisting}
+ALTER USER 'fares'@'localhost' IDENTIFIED BY '1234';
+\end{lstlisting}
+
+\subsection*{Q20: Display user grants}
+\begin{lstlisting}
+SHOW GRANTS FOR 'fares'@'localhost';
+\end{lstlisting}
+
+\end{document}

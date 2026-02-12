@@ -1,0 +1,187 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{caption}
+
+% Define SQL colors for code blocks
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstset{
+    language=SQL,
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\small,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+
+\title{MySQL Lab 3}
+\author{Fares Hazem}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section*{Part III: Advanced SQL - Functions, Procedures, Triggers, and Events}
+
+\subsection*{Q0: Insert initial test data}
+\begin{lstlisting}
+INSERT INTO students_courses
+VALUES
+(1,4,60,NULL),
+(2,1,NULL,NULL),
+(2,4,75,NULL),
+(3,1,NULL,NULL),
+(3,2,NULL,NULL),
+(3,3,75,NULL);
+\end{lstlisting}
+
+\subsection*{Q1: Create function to count students with grade below 80}
+This function takes a course ID as a parameter and returns the number of students who scored below 80 in that course.
+\begin{lstlisting}
+DELIMITER $$
+
+CREATE FUNCTION count_students_below_80(course_id INT)
+RETURNS INT
+DETERMINISTIC
+READS SQL DATA
+BEGIN
+    DECLARE count_students INT;
+    
+    SELECT COUNT(*) INTO count_students
+    FROM students_courses
+    WHERE course_id = course_id AND grade < 80 AND grade IS NOT NULL;
+    
+    RETURN count_students;
+END$$
+
+DELIMITER ;
+
+-- Test the function
+SELECT count_students_below_80(1) AS students_below_80;
+\end{lstlisting}
+
+\subsection*{Q2: Create procedure to display absent students}
+This procedure displays all students who have no grade (NULL) for a specific course.
+\begin{lstlisting}
+DELIMITER $$
+
+CREATE PROCEDURE get_absent_students(IN course_id INT)
+BEGIN
+    SELECT 
+        CONCAT(s.first_name, ' ', s.last_name) AS student_name,
+        s.student_id
+    FROM students s
+    JOIN students_courses sc ON s.student_id = sc.student_id
+    WHERE sc.course_id = course_id AND sc.grade IS NULL;
+END$$
+
+DELIMITER ;
+
+-- Test the procedure
+CALL get_absent_students(1);
+\end{lstlisting}
+
+\subsection*{Q3: Create procedure to calculate average grade for a course}
+This procedure calculates the average grade and total number of students for a specific course.
+\begin{lstlisting}
+DELIMITER $$
+
+CREATE PROCEDURE get_course_average_grade(IN course_id INT)
+BEGIN
+    SELECT 
+        c.course_name,
+        AVG(sc.grade) AS average_grade,
+        COUNT(sc.student_id) AS total_students
+    FROM courses c
+    JOIN students_courses sc ON c.course_id = sc.course_id
+    WHERE c.course_id = course_id AND sc.grade IS NOT NULL
+    GROUP BY c.course_id;
+END$$
+
+DELIMITER ;
+
+-- Test the procedure
+CALL get_course_average_grade(1);
+\end{lstlisting}
+
+\newpage
+
+\subsection*{Q4: Create changes table and trigger}
+Create the changes table to track all grade updates.
+\begin{lstlisting}
+CREATE TABLE IF NOT EXISTS changes (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    user VARCHAR(30),
+    action VARCHAR(40),
+    old_grade INT,
+    new_grade INT,
+    change_date DATE
+);
+\end{lstlisting}
+
+Create a trigger to automatically record grade changes in the students\_courses table.
+\begin{lstlisting}
+DELIMITER $$
+
+CREATE TRIGGER track_grade_changes 
+AFTER UPDATE ON students_courses
+FOR EACH ROW
+BEGIN
+    IF NEW.grade <> OLD.grade THEN
+        INSERT INTO changes (user, action, old_grade, new_grade, change_date)
+        VALUES (USER(), 'Grade Update', OLD.grade, NEW.grade, CURDATE());
+    END IF;
+END$$
+
+DELIMITER ;
+\end{lstlisting}
+
+Test the trigger by updating a grade and verifying the change is recorded.
+\begin{lstlisting}
+UPDATE students_courses
+SET grade = 85
+WHERE student_id = 1 AND course_id = 4;
+
+-- Verify the change was recorded
+SELECT * FROM changes;
+\end{lstlisting}
+\pagebreak
+\subsection*{Q5: Create event to delete old changes}
+This event deletes old change records every 5 minutes to keep the changes table clean.
+\begin{lstlisting}
+DELIMITER $$
+
+CREATE EVENT delete_changes_event
+ON SCHEDULE EVERY 5 MINUTE
+STARTS CURRENT_TIMESTAMP
+DO
+BEGIN
+    DELETE FROM changes WHERE change_date < DATE_SUB(CURDATE(), INTERVAL 5 MINUTE);
+END$$
+
+DELIMITER ;
+
+-- Show the event
+SHOW EVENTS FROM cms_alex;
+\end{lstlisting}
+
+\end{document}
