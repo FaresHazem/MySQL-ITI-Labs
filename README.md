@@ -4,22 +4,17 @@ Comprehensive MySQL laboratory exercises covering DDL, DML, queries, views, stor
 
 ## 📚 Lab Modules
 
-| Lab | Topics | Focus |
-|-----|--------|-------|
-| **Lab 1** | DDL, DML, SELECT queries, constraints | Fundamentals & Query Basics |
-| **Lab 2** | JOINs, Views, Indexes, User Management | Advanced Features |
-| **Lab 3** | Functions, Procedures, Triggers, Events | Automation & Scripting |
+| Lab       | Topics                                  | Focus                       |
+| --------- | --------------------------------------- | --------------------------- |
+| **Lab 1** | DDL, DML, SELECT queries, constraints   | Fundamentals & Query Basics |
+| **Lab 2** | JOINs, Views, Indexes, User Management  | Advanced Features           |
+| **Lab 3** | Functions, Procedures, Triggers, Events | Automation & Scripting      |
 
 ## 🚀 Quick Start
 
 ```bash
 # Connect to MySQL
 mysql -u root -p
-
-# Run scripts in order
-SOURCE Lab1/SQL_Files/00_setup_cms_alex.sql;
-SOURCE Lab1/SQL_Files/01_create_database_and_tables.sql;
-# ... continue with remaining scripts
 ```
 
 ## 📋 Topics Covered
@@ -49,10 +44,10 @@ Lab 3/ → Stored procedures & triggers (7 SQL files)
 - MySQL Client
 - Basic SQL knowledge
 
-## 📝 License
-
-Educational use only
-
 ## 👤 Author
 
-Created as part of ITI Course - MySQL Module
+**Fares Hazem**
+
+## Course
+
+MySQL - ITI
